@@ -51,11 +51,13 @@ export function findDueReminder(appt: ReminderAppointment, now: Date): DueRemind
   return { appointmentId: appt.id, minutesBefore: latest, dueAt: reminderDueAt(appt.appointmentAt, latest) };
 }
 
+/** Due reminders, most urgent (soonest appointment) first. */
 export function findDueReminders(appts: ReminderAppointment[], now: Date): DueReminder[] {
   return appts
-    .map((a) => findDueReminder(a, now))
-    .filter((r): r is DueReminder => r !== null)
-    .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
+    .map((a) => ({ a, r: findDueReminder(a, now) }))
+    .filter((x): x is { a: ReminderAppointment; r: DueReminder } => x.r !== null)
+    .sort((x, y) => x.a.appointmentAt.getTime() - y.a.appointmentAt.getTime())
+    .map((x) => x.r);
 }
 
 /** Lead times to mark acknowledged when the reminder for `minutesBefore` is acknowledged. */
