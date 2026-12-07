@@ -1,0 +1,336 @@
+// DUK Admin Panel: database schema
+// Patients is the parent table; every clinical table links to it via patientId.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  STAFF
+  VIEWER
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum PatientStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  MISSED
+  RESCHEDULED
+  CANCELLED
+}
+
+enum PaidBy {
+  CENTRE
+  GUARDIAN
+  DONOR
+  OTHER
+}
+
+enum BillStatus {
+  PAID
+  UNPAID
+  PARTIAL
+}
+
+enum BillCategory {
+  DOCTOR_FEE
+  LAB_TEST
+  MEDICINE
+  HOSPITAL
+  THERAPY
+  OTHER
+}
+
+enum BmiMethod {
+  ADULT
+  WHO_BMI_FOR_AGE
+}
+
+enum AttachmentKind {
+  RECORD
+  RECEIPT
+  PHOTO
+  DOCUMENT
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  RESTORE
+  LOGIN
+  LOGIN_FAILED
+  LOGOUT
+  PASSWORD_CHANGE
+  EXPORT
+  IMPORT
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  username           String    @unique
+  email              String    @unique
+  fullName           String
+  passwordHash       String
+  role               Role      @default(STAFF)
+  failedAttempts     Int       @default(0)
+  lockedUntil        DateTime?
+  mustChangePassword Boolean   @default(true)
+  active             Boolean   @default(true)
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  auditLogs      AuditLog[]
+  medicalRecords MedicalRecord[]
+  attachments    Attachment[]
+
+  @@map("users")
+}
+
+model Patient {
+  id                    String        @id @default(cuid())
+  seq                   Int           @unique @default(autoincrement())
+  patientCode           String        @unique
+  fullName              String
+  dob                   DateTime      @db.Date
+  gender                Gender
+  admissionDate         DateTime      @db.Date
+  guardianName          String
+  guardianPhone         String
+  address               String
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  conditionCategory     String
+  bloodGroup            String?
+  allergies             String?
+  notes                 String?
+  status                PatientStatus @default(ACTIVE)
+  deletedAt             DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  medicalRecords MedicalRecord[]
+  appointments   Appointment[]
+  medicines      Medicine[]
+  bills          Bill[]
+  bmiRecords     BmiRecord[]
+  attachments    Attachment[]
+
+  @@index([fullName])
+  @@index([guardianPhone])
+  @@index([status])
+  @@index([conditionCategory])
+  @@index([admissionDate])
+  @@map("patients")
+}
+
+model Doctor {
+  id        String   @id @default(cuid())
+  name      String
+  specialty String
+  hospital  String
+  phone     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  appointments   Appointment[]
+  medicalRecords MedicalRecord[]
+
+  @@index([name])
+  @@map("doctors")
+}
+
+/// Records are never silently overwritten: an edit creates a new version
+/// (version + 1, supersedesId -> previous row) and the old row is kept with isCurrent = false.
+model MedicalRecord {
+  id           String   @id @default(cuid())
+  patientId    String
+  recordDate   DateTime @db.Date
+  doctorId     String?
+  doctorName   String
+  hospital     String?
+  diagnosis    String
+  symptoms     String?
+  treatment    String?
+  testsOrdered String?
+  notes        String?
+  version      Int      @default(1)
+  supersedesId String?
+  isCurrent    Boolean  @default(true)
+  createdById  String?
+  createdAt    DateTime @default(now())
+
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor      Doctor?      @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  attachments Attachment[]
+
+  @@index([patientId, recordDate])
+  @@index([patientId, isCurrent])
+  @@map("medical_records")
+}
+
+model Appointment {
+  id                    String            @id @default(cuid())
+  patientId             String
+  doctorId              String
+  appointmentAt         DateTime
+  location              String
+  reason                String
+  status                AppointmentStatus @default(SCHEDULED)
+  remindBeforeMinutes   Int[]             @default([1440, 120])
+  visitNotes            String?
+  previousAppointmentId String?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  patient   Patient               @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor    Doctor                @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  reminders AppointmentReminder[]
+
+  @@index([patientId])
+  @@index([appointmentAt])
+  @@index([status, appointmentAt])
+  @@map("appointments")
+}
+
+/// One row per (appointment, lead time) once that reminder has been acknowledged or snoozed.
+/// A reminder is "due" when appointmentAt - minutesBefore <= now and it is not acknowledged or snoozed.
+model AppointmentReminder {
+  id             String    @id @default(cuid())
+  appointmentId  String
+  minutesBefore  Int
+  acknowledgedAt DateTime?
+  snoozedUntil   DateTime?
+  acknowledgedBy String?
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@unique([appointmentId, minutesBefore])
+  @@map("appointment_reminders")
+}
+
+model Medicine {
+  id                String    @id @default(cuid())
+  patientId         String
+  name              String
+  dose              String
+  frequency         String
+  startDate         DateTime  @db.Date
+  endDate           DateTime? @db.Date
+  prescribedBy      String
+  notes             String?
+  quantityInStock   Int?
+  lowStockThreshold Int?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@index([endDate])
+  @@map("medicines")
+}
+
+model Bill {
+  id          String       @id @default(cuid())
+  patientId   String
+  billDate    DateTime     @db.Date
+  description String
+  category    BillCategory @default(OTHER)
+  amount      Decimal      @db.Decimal(12, 2)
+  paidBy      PaidBy
+  status      BillStatus   @default(PAID)
+  notes       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  patient  Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  receipts Attachment[]
+
+  @@index([patientId, billDate])
+  @@index([billDate])
+  @@map("bills")
+}
+
+model BmiRecord {
+  id         String    @id @default(cuid())
+  patientId  String
+  measuredOn DateTime  @db.Date
+  heightCm   Decimal   @db.Decimal(5, 1)
+  weightKg   Decimal   @db.Decimal(5, 1)
+  bmi        Decimal   @db.Decimal(5, 1)
+  method     BmiMethod
+  category   String
+  zScore     Float?
+  percentile Float?
+  notes      String?
+  createdAt  DateTime  @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, measuredOn])
+  @@map("bmi_records")
+}
+
+/// Files are stored in the database (bytea) because serverless hosts have a read-only filesystem.
+model Attachment {
+  id              String         @id @default(cuid())
+  patientId       String
+  kind            AttachmentKind
+  title           String?
+  fileName        String
+  mimeType        String
+  size            Int
+  data            Bytes
+  medicalRecordId String?
+  billId          String?
+  uploadedById    String?
+  createdAt       DateTime       @default(now())
+
+  patient       Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  medicalRecord MedicalRecord? @relation(fields: [medicalRecordId], references: [id], onDelete: SetNull)
+  bill          Bill?          @relation(fields: [billId], references: [id], onDelete: SetNull)
+  uploadedBy    User?          @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([patientId, kind])
+  @@map("attachments")
+}
+
+model AuditLog {
+  id        String      @id @default(cuid())
+  userId    String?
+  username  String?
+  action    AuditAction
+  entity    String
+  entityId  String?
+  details   Json?
+  ipAddress String?
+  timestamp DateTime    @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([timestamp])
+  @@index([userId])
+  @@map("audit_logs")
+}
