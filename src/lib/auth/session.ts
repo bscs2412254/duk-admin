@@ -3,9 +3,7 @@ import type { RoleName } from "@/lib/constants";
 
 /** Session token helpers. No Node-only or database imports, so this is safe to use from proxy.ts. */
 
-export const SESSION_COOKIE = "duk_session";
-/** Requests carrying this header (background polling) do not extend the idle timeout. */
-export const BACKGROUND_HEADER = "x-duk-background";
+export { SESSION_COOKIE, BACKGROUND_HEADER } from "@/lib/auth/constants";
 
 export interface SessionPayload {
   sub: string;
