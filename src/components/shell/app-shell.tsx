@@ -29,6 +29,8 @@ import { logoutAction } from "@/actions/auth";
 import { ReminderPoller } from "@/components/shell/reminder-poller";
 import { IdleLogout } from "@/components/shell/idle-logout";
 import { Badge, STATUS_TONE } from "@/components/ui/misc";
+import { useT } from "@/components/i18n-provider";
+import { LanguageSwitch } from "@/components/preferences-controls";
 
 interface NavItem {
   href: string;
@@ -72,15 +74,16 @@ export function AppShell({ user, idleMinutes, children }: ShellProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const isAdmin = can(user.role, "admin");
+  const t = useT();
 
   const nav = (
-    <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5" aria-label="Main">
+    <nav className="sidebar-scroll flex-1 space-y-6 overflow-y-auto px-3 py-5" aria-label={t("Main menu")}>
       {NAV.map((group) => {
         const items = group.items.filter((i) => !i.adminOnly || isAdmin);
         if (!items.length) return null;
         return (
           <div key={group.section}>
-            <p className="mb-2 px-3 text-[0.7rem] font-semibold uppercase tracking-wider text-slate-400">{group.section}</p>
+            <p className="mb-2 px-3 text-[0.7rem] font-semibold uppercase tracking-wider text-slate-400">{t(group.section)}</p>
             <ul className="space-y-1">
               {items.map((item) => {
                 const active = pathname === item.href || pathname.startsWith(item.href + "/");
@@ -96,7 +99,7 @@ export function AppShell({ user, idleMinutes, children }: ShellProps) {
                       )}
                     >
                       {item.icon}
-                      {item.label}
+                      {t(item.label)}
                     </Link>
                   </li>
                 );
@@ -114,21 +117,27 @@ export function AppShell({ user, idleMinutes, children }: ShellProps) {
         <HeartPulse className="size-6" />
       </div>
       <div>
-        <p className="font-bold leading-tight text-white">Dar-ul-Khushnud</p>
-        <p className="text-xs text-slate-400">Admin Panel</p>
+        <p className="font-bold leading-tight text-white">{t("Dar-ul-Khushnud")}</p>
+        <p className="text-xs text-slate-400">{t("Admin Panel")}</p>
       </div>
     </div>
   );
 
   return (
     <div className="min-h-screen">
+      <a
+        href="#main-content"
+        className="sr-only z-[70] rounded-lg bg-brand-600 px-4 py-2 font-medium text-white focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
+      >
+        {t("Skip to main content")}
+      </a>
       {/* Desktop sidebar */}
-      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-ink-950 lg:flex">
+      <aside className="no-print fixed inset-y-0 start-0 z-30 hidden w-64 flex-col bg-ink-950 lg:flex">
         {brand}
         {nav}
         <p className="px-5 pb-4 text-xs text-slate-500">
-          <Activity className="mr-1 inline size-3" />
-          Reminders active
+          <Activity className="me-1 inline size-3" />
+          {t("Reminders active")}
         </p>
       </aside>
 
@@ -137,35 +146,41 @@ export function AppShell({ user, idleMinutes, children }: ShellProps) {
         <div className="no-print fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-slate-900/60" onClick={() => setOpen(false)} aria-hidden />
           <aside className="relative flex h-full w-72 flex-col bg-ink-950">
-            <button type="button" onClick={() => setOpen(false)} className="absolute top-5 right-4 text-slate-400 hover:text-white" aria-label="Close menu">
+            <button type="button" onClick={() => setOpen(false)} className="absolute top-5 end-4 text-slate-400 hover:text-white" aria-label={t("Close menu")}>
               <X className="size-6" />
             </button>
             {brand}
+            <LanguageSwitch dark className="mx-5 mb-2 w-fit" />
             {nav}
           </aside>
         </div>
       )}
 
-      <div className="lg:pl-64">
+      <div className="lg:ps-64">
         <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
-          <button type="button" onClick={() => setOpen(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Open menu">
+          <button type="button" onClick={() => setOpen(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label={t("Open menu")}>
             <Menu className="size-6" />
           </button>
           <div className="flex-1" />
+          <LanguageSwitch className="hidden sm:flex" />
           <ReminderPoller />
-          <div className="hidden text-right sm:block">
+          <div className="hidden text-end sm:block">
             <p className="text-sm font-semibold text-slate-800">{user.fullName}</p>
-            <p className="text-xs text-slate-500">@{user.username}</p>
+            <p className="text-xs text-slate-500" dir="ltr">
+              @{user.username}
+            </p>
           </div>
-          <Badge tone={STATUS_TONE[user.role]}>{user.role}</Badge>
+          <Badge tone={STATUS_TONE[user.role]}>{t(user.role === "ADMIN" ? "Admin" : user.role === "STAFF" ? "Staff" : "Viewer")}</Badge>
           <form action={logoutAction}>
             <button type="submit" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
               <LogOut className="size-4" />
-              <span className="hidden sm:inline">Logout</span>
+              <span className="hidden sm:inline">{t("Logout")}</span>
             </button>
           </form>
         </header>
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-6 focus:outline-none sm:px-6 lg:px-8">
+          {children}
+        </main>
       </div>
       <IdleLogout idleMinutes={idleMinutes} />
     </div>

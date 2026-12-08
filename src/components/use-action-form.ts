@@ -4,6 +4,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/toast";
 import type { ActionResult } from "@/lib/action-result";
+import { useT } from "@/components/i18n-provider";
 
 /** Convert a form into a plain object. Keys that appear more than once (checkbox groups) become arrays. */
 export function formToObject(form: HTMLFormElement, arrayKeys: string[] = []): Record<string, unknown> {
@@ -35,6 +36,7 @@ export function useActionForm<T>(action: (input: Record<string, unknown>) => Pro
   const [formError, setFormError] = useState<string | null>(null);
   const router = useRouter();
   const toast = useToast();
+  const t = useT();
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -49,12 +51,12 @@ export function useActionForm<T>(action: (input: Record<string, unknown>) => Pro
           if (opts.refresh !== false) router.refresh();
           opts.onSuccess?.(res.data);
         } else {
-          setErrors(res.fieldErrors ?? {});
-          setFormError(res.error);
+          setErrors(Object.fromEntries(Object.entries(res.fieldErrors ?? {}).map(([k, v]) => [k, t(v)])));
+          setFormError(t(res.error));
           if (!res.fieldErrors) toast.error(res.error);
         }
       } catch {
-        setFormError("Could not reach the server. Check the connection and try again.");
+        setFormError(t("Could not reach the server. Check the connection and try again."));
       }
     });
   }

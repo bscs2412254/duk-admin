@@ -14,6 +14,8 @@ import { FilterBar, FilterSelect } from "@/components/filter-bar";
 import { Pagination } from "@/components/pagination";
 import { AppointmentTable } from "@/components/appointment-table";
 import { AppointmentDialogButton } from "@/components/dialog-buttons";
+import { getPreferences } from "@/lib/i18n/server";
+import { enumLabel, makeT } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: "Appointments" };
 
@@ -29,29 +31,31 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
   const user = await requireUser();
   const sp = await searchParams;
   const view = sp.view === "calendar" ? "calendar" : "list";
+  const { locale } = await getPreferences();
+  const t = makeT(locale);
   const [doctors, patients] = await Promise.all([doctorOptions(), can(user.role, "write") ? patientOptions() : Promise.resolve([])]);
   const minDateTime = toDateTimeInput(new Date());
 
   const toggle = (
     <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
       <Link href="/appointments" className={cn("flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium", view === "list" ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100")}>
-        <List className="size-4" /> List
+        <List className="size-4" /> {t("List")}
       </Link>
       <Link href="/appointments?view=calendar" className={cn("flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium", view === "calendar" ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100")}>
-        <CalendarDays className="size-4" /> Calendar
+        <CalendarDays className="size-4" /> {t("Calendar")}
       </Link>
     </div>
   );
 
   const header = (
     <PageHeader
-      title="Appointments"
-      description="All doctor appointments. Mark outcomes after each visit and book the next one."
+      title={t("Appointments")}
+      description={t("All doctor appointments. Mark outcomes after each visit and book the next one.")}
       actions={
         <>
           {toggle}
           <AnchorButton href="/api/export/appointments" icon={<Download className="size-4" />}>
-            Export CSV
+            {t("Export CSV")}
           </AnchorButton>
           {can(user.role, "write") && <AppointmentDialogButton doctors={doctors} patients={patients} minDateTime={minDateTime} />}
         </>
@@ -77,25 +81,25 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
     const todayKey = toDateTimeInput(new Date()).slice(0, 10);
     const cells: (number | null)[] = [...Array(startWeekday).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
     while (cells.length % 7) cells.push(null);
-    const title = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 1)));
+    const title = new Intl.DateTimeFormat(locale === "ur" ? "ur-PK" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 1)));
 
     return (
       <>
         {header}
         <Card>
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-            <Link href={`/appointments?view=calendar&month=${prevMonth}`} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label="Previous month">
-              <ChevronLeft className="size-5" />
+            <Link href={`/appointments?view=calendar&month=${prevMonth}`} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label={t("Previous month")}>
+              <ChevronLeft className="size-5 rtl:rotate-180" />
             </Link>
             <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-            <Link href={`/appointments?view=calendar&month=${nextMonth}`} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label="Next month">
-              <ChevronRight className="size-5" />
+            <Link href={`/appointments?view=calendar&month=${nextMonth}`} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label={t("Next month")}>
+              <ChevronRight className="size-5 rtl:rotate-180" />
             </Link>
           </div>
           <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50 text-center text-xs font-semibold tracking-wide text-slate-500 uppercase">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
               <div key={d} className="py-2">
-                {d}
+                {t(d)}
               </div>
             ))}
           </div>
@@ -104,7 +108,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
               const dayKey = day ? `${month}-${String(day).padStart(2, "0")}` : "";
               const list = day ? byDay.get(day) ?? [] : [];
               return (
-                <div key={i} className={cn("min-h-28 border-r border-b border-slate-100 p-1.5", !day && "bg-slate-50/60", dayKey === todayKey && "bg-brand-50/60")}>
+                <div key={i} className={cn("min-h-28 border-e border-b border-slate-100 p-1.5", !day && "bg-slate-50/60", dayKey === todayKey && "bg-brand-50/60")}>
                   {day && (
                     <>
                       <p className={cn("mb-1 text-xs font-semibold", dayKey === todayKey ? "text-brand-700" : "text-slate-500")}>{day}</p>
@@ -113,8 +117,9 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
                           <li key={a.id}>
                             <Link
                               href={`/patients/${a.patient.id}?tab=appointments`}
+                              dir="ltr"
                               className="flex items-center gap-1.5 truncate rounded bg-white px-1.5 py-0.5 text-xs text-slate-700 ring-1 ring-slate-200 hover:ring-brand-300"
-                              title={`${formatTime(a.appointmentAt)} ${a.patient.fullName}, ${a.doctor.name} (${a.status})`}
+                              title={`${formatTime(a.appointmentAt)} ${a.patient.fullName}, ${a.doctor.name} (${enumLabel(t, a.status)})`}
                             >
                               <span className={cn("size-2 shrink-0 rounded-full", STATUS_DOT[a.status])} aria-hidden />
                               <span className="font-medium">{formatTime(a.appointmentAt)}</span>
@@ -125,7 +130,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
                         {list.length > 4 && (
                           <li>
                             <Link href={`/appointments?from=${dayKey}&to=${dayKey}`} className="px-1.5 text-xs text-brand-700 hover:underline">
-                              +{list.length - 4} more
+                              {t("+{n} more", { n: list.length - 4 })}
                             </Link>
                           </li>
                         )}
@@ -139,7 +144,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
           <div className="flex flex-wrap gap-4 px-5 py-3 text-xs text-slate-500">
             {Object.entries(STATUS_DOT).map(([s, c]) => (
               <span key={s} className="flex items-center gap-1.5">
-                <span className={cn("size-2 rounded-full", c)} /> {s.charAt(0) + s.slice(1).toLowerCase()}
+                <span className={cn("size-2 rounded-full", c)} /> {enumLabel(t, s)}
               </span>
             ))}
           </div>
@@ -180,19 +185,19 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
           <FilterSelect label="Doctor" name="doctorId" value={sp.doctorId} options={[{ value: "", label: "All doctors" }, ...doctors.map((d) => ({ value: d.id, label: d.name }))]} />
           <div>
             <label htmlFor="f-from" className="mb-1 block text-xs font-medium text-slate-500">
-              From
+              {t("From")}
             </label>
             <input id="f-from" type="date" name="from" defaultValue={sp.from} className="h-10 rounded-lg border border-slate-300 px-3 text-sm" />
           </div>
           <div>
             <label htmlFor="f-to" className="mb-1 block text-xs font-medium text-slate-500">
-              To
+              {t("To")}
             </label>
             <input id="f-to" type="date" name="to" defaultValue={sp.to} className="h-10 rounded-lg border border-slate-300 px-3 text-sm" />
           </div>
         </FilterBar>
         {result.items.length === 0 ? (
-          <EmptyState icon={<CalendarDays className="size-6" />} title="No appointments match" description={status === "MISSED_PENDING" ? "Every past appointment has been updated." : undefined} />
+          <EmptyState icon={<CalendarDays className="size-6" />} title={t("No appointments match")} description={status === "MISSED_PENDING" ? t("Every past appointment has been updated.") : undefined} />
         ) : (
           <AppointmentTable items={result.items} role={user.role} doctors={doctors} showPatient />
         )}

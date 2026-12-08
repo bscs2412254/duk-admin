@@ -2,7 +2,8 @@ import Link from "next/link";
 import { CalendarClock, Pill, Scale, Stethoscope } from "lucide-react";
 import { db } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/dates";
-import { titleCase } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
+import { enumLabel } from "@/lib/i18n";
 import { activeMedicineWhere } from "@/lib/services/medicines";
 import { Card, CardHeader, DefinitionList, Badge } from "@/components/ui/misc";
 import { bmiTone } from "@/lib/bmi";
@@ -21,31 +22,32 @@ export async function OverviewTab({ patient }: TabProps) {
     db.bmiRecord.findFirst({ where: { patientId: patient.id }, orderBy: { measuredOn: "desc" } }),
   ]);
   const tone = lastBmi ? bmiTone(lastBmi.category) : "neutral";
+  const t = await getT();
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <Card className="lg:col-span-2">
-        <CardHeader title="Personal & guardian details" />
+        <CardHeader title={t("Personal & guardian details")} />
         <div className="p-5">
           <DefinitionList
             items={[
-              { label: "Patient ID", value: <span className="font-mono">{patient.patientCode}</span> },
-              { label: "Date of birth", value: formatDate(patient.dob) },
-              { label: "Gender", value: titleCase(patient.gender) },
-              { label: "Admission date", value: formatDate(patient.admissionDate) },
-              { label: "Blood group", value: patient.bloodGroup },
-              { label: "Condition category", value: patient.conditionCategory },
-              { label: "Guardian", value: patient.guardianName },
-              { label: "Guardian phone", value: <a className="text-brand-700 hover:underline" href={`tel:${patient.guardianPhone}`}>{patient.guardianPhone}</a> },
-              { label: "Address", value: patient.address },
-              { label: "Emergency contact", value: patient.emergencyContactName },
-              { label: "Emergency phone", value: patient.emergencyContactPhone },
-              { label: "Known allergies", value: patient.allergies ? <span className="font-medium text-red-700">{patient.allergies}</span> : "None known" },
+              { label: t("Patient ID"), value: <span className="font-mono">{patient.patientCode}</span> },
+              { label: t("Date of birth"), value: formatDate(patient.dob) },
+              { label: t("Gender"), value: enumLabel(t, patient.gender) },
+              { label: t("Admission date"), value: formatDate(patient.admissionDate) },
+              { label: t("Blood group"), value: patient.bloodGroup },
+              { label: t("Condition category"), value: t(patient.conditionCategory) },
+              { label: t("Guardian"), value: patient.guardianName },
+              { label: t("Guardian phone"), value: <a dir="ltr" className="text-brand-700 hover:underline" href={`tel:${patient.guardianPhone}`}>{patient.guardianPhone}</a> },
+              { label: t("Address"), value: patient.address },
+              { label: t("Emergency contact"), value: patient.emergencyContactName },
+              { label: t("Emergency phone"), value: patient.emergencyContactPhone },
+              { label: t("Known allergies"), value: patient.allergies ? <span className="font-medium text-red-700">{patient.allergies}</span> : t("None known") },
             ]}
           />
           {patient.notes && (
             <div className="mt-5 rounded-lg bg-slate-50 p-4 text-sm whitespace-pre-line text-slate-700">
-              <p className="mb-1 text-xs font-medium tracking-wide text-slate-500 uppercase">Notes</p>
+              <p className="mb-1 text-xs font-medium tracking-wide text-slate-500 uppercase">{t("Notes")}</p>
               {patient.notes}
             </div>
           )}
@@ -54,7 +56,7 @@ export async function OverviewTab({ patient }: TabProps) {
 
       <div className="space-y-6">
         <Card>
-          <CardHeader title="Next appointment" icon={<CalendarClock className="size-5" />} />
+          <CardHeader title={t("Next appointment")} icon={<CalendarClock className="size-5" />} />
           <div className="p-5 text-sm">
             {nextAppt ? (
               <>
@@ -65,17 +67,17 @@ export async function OverviewTab({ patient }: TabProps) {
                 <p className="text-slate-500">{nextAppt.location}</p>
               </>
             ) : (
-              <p className="text-slate-500">No upcoming appointment.</p>
+              <p className="text-slate-500">{t("No upcoming appointment.")}</p>
             )}
             <Link href={`?tab=appointments`} className="mt-3 inline-block text-brand-700 hover:underline">
-              All appointments →
+              {t("All appointments")} <span className="rtl:hidden">→</span><span className="ltr:hidden">←</span>
             </Link>
           </div>
         </Card>
         <Card>
-          <CardHeader title="Active medicines" icon={<Pill className="size-5" />} />
+          <CardHeader title={t("Active medicines")} icon={<Pill className="size-5" />} />
           <ul className="divide-y divide-slate-100 text-sm">
-            {meds.length === 0 && <li className="px-5 py-3 text-slate-500">None</li>}
+            {meds.length === 0 && <li className="px-5 py-3 text-slate-500">{t("None")}</li>}
             {meds.map((m) => (
               <li key={m.id} className="px-5 py-2.5">
                 <p className="font-medium text-slate-900">{m.name}</p>
@@ -87,7 +89,7 @@ export async function OverviewTab({ patient }: TabProps) {
           </ul>
         </Card>
         <Card>
-          <CardHeader title="Latest BMI" icon={<Scale className="size-5" />} />
+          <CardHeader title={t("Latest BMI")} icon={<Scale className="size-5" />} />
           <div className="p-5 text-sm">
             {lastBmi ? (
               <div className="flex items-center justify-between gap-3">
@@ -95,15 +97,15 @@ export async function OverviewTab({ patient }: TabProps) {
                   <p className="text-2xl font-bold text-slate-900">{Number(lastBmi.bmi).toFixed(1)}</p>
                   <p className="text-slate-500">{formatDate(lastBmi.measuredOn)}</p>
                 </div>
-                <Badge tone={tone === "good" ? "green" : tone === "bad" ? "red" : tone === "warn" ? "amber" : "gray"}>{lastBmi.category}</Badge>
+                <Badge tone={tone === "good" ? "green" : tone === "bad" ? "red" : tone === "warn" ? "amber" : "gray"}>{t(lastBmi.category)}</Badge>
               </div>
             ) : (
-              <p className="text-slate-500">No measurements yet.</p>
+              <p className="text-slate-500">{t("No measurements yet.")}</p>
             )}
           </div>
         </Card>
         <Card>
-          <CardHeader title="Latest medical record" icon={<Stethoscope className="size-5" />} />
+          <CardHeader title={t("Latest medical record")} icon={<Stethoscope className="size-5" />} />
           <div className="p-5 text-sm">
             {lastRecord ? (
               <>
@@ -113,7 +115,7 @@ export async function OverviewTab({ patient }: TabProps) {
                 </p>
               </>
             ) : (
-              <p className="text-slate-500">No records yet.</p>
+              <p className="text-slate-500">{t("No records yet.")}</p>
             )}
           </div>
         </Card>

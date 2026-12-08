@@ -10,7 +10,8 @@ import { useToast } from "@/components/ui/toast";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/field";
 import { BLOOD_GROUPS, CONDITION_CATEGORIES, GENDERS, PATIENT_STATUSES } from "@/lib/constants";
-import { titleCase } from "@/lib/format";
+import { enumLabel } from "@/lib/i18n";
+import { useT } from "@/components/i18n-provider";
 
 export interface PatientFormValues {
   fullName: string;
@@ -34,6 +35,7 @@ export function PatientForm({ patientId, initial, today }: { patientId?: string;
   const toast = useToast();
   const photoRef = useRef<HTMLInputElement>(null);
   const isEdit = Boolean(patientId);
+  const t = useT();
 
   const { onSubmit, pending, errors, formError } = useActionForm(
     (input) => (patientId ? updatePatientAction(patientId, input) : createPatientAction(input)),
@@ -50,7 +52,7 @@ export function PatientForm({ patientId, initial, today }: { patientId?: string;
           fd.set("title", "Patient photo");
           fd.set("file", photo);
           const res = await uploadAttachmentAction(fd);
-          if (!res.ok) toast.error(`Patient saved, but the photo was not uploaded: ${res.error}`);
+          if (!res.ok) toast.error(t("Patient saved, but the photo was not uploaded: {error}", { error: t(res.error) }));
         }
         router.push(`/patients/${id}`);
         router.refresh();
@@ -67,7 +69,7 @@ export function PatientForm({ patientId, initial, today }: { patientId?: string;
       <FormError message={formError} />
 
       <section>
-        <h2 className="mb-4 text-base font-semibold text-slate-900">Personal details</h2>
+        <h2 className="mb-4 text-base font-semibold text-slate-900">{t("Personal details")}</h2>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Full name" name="fullName" error={errors.fullName} required className="sm:col-span-2">
             <Input name="fullName" defaultValue={v?.fullName} required maxLength={120} error={errors.fullName} />
@@ -75,11 +77,11 @@ export function PatientForm({ patientId, initial, today }: { patientId?: string;
           <Field label="Gender" name="gender" error={errors.gender} required>
             <Select name="gender" defaultValue={v?.gender ?? ""} required error={errors.gender}>
               <option value="" disabled>
-                Select…
+                {t("Select…")}
               </option>
               {GENDERS.map((g) => (
                 <option key={g} value={g}>
-                  {titleCase(g)}
+                  {enumLabel(t, g)}
                 </option>
               ))}
             </Select>
@@ -92,7 +94,7 @@ export function PatientForm({ patientId, initial, today }: { patientId?: string;
           </Field>
           <Field label="Blood group" name="bloodGroup" error={errors.bloodGroup}>
             <Select name="bloodGroup" defaultValue={v?.bloodGroup ?? ""} error={errors.bloodGroup}>
-              <option value="">Unknown</option>
+              <option value="">{t("Unknown")}</option>
               {BLOOD_GROUPS.map((g) => (
                 <option key={g} value={g}>
                   {g}
@@ -104,16 +106,16 @@ export function PatientForm({ patientId, initial, today }: { patientId?: string;
       </section>
 
       <section>
-        <h2 className="mb-4 text-base font-semibold text-slate-900">Medical</h2>
+        <h2 className="mb-4 text-base font-semibold text-slate-900">{t("Medical")}</h2>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Diagnosis / condition category" name="conditionCategory" error={errors.conditionCategory} required>
             <Select name="conditionCategory" defaultValue={v?.conditionCategory ?? ""} required error={errors.conditionCategory}>
               <option value="" disabled>
-                Select…
+                {t("Select…")}
               </option>
               {conditionList.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {t(c)}
                 </option>
               ))}
             </Select>
@@ -128,7 +130,7 @@ export function PatientForm({ patientId, initial, today }: { patientId?: string;
       </section>
 
       <section>
-        <h2 className="mb-4 text-base font-semibold text-slate-900">Guardian & emergency contact</h2>
+        <h2 className="mb-4 text-base font-semibold text-slate-900">{t("Guardian & emergency contact")}</h2>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Guardian name" name="guardianName" error={errors.guardianName} required>
             <Input name="guardianName" defaultValue={v?.guardianName} required maxLength={120} error={errors.guardianName} />
@@ -150,14 +152,14 @@ export function PatientForm({ patientId, initial, today }: { patientId?: string;
 
       <section className="grid gap-5 sm:grid-cols-2">
         <Field label={isEdit ? "Replace photo (optional)" : "Photo (optional)"} name="photo" hint="JPG, PNG or WebP, up to 2 MB.">
-          <Input ref={photoRef} type="file" name="photo" accept="image/jpeg,image/png,image/webp" className="file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-sm" />
+          <Input ref={photoRef} type="file" name="photo" accept="image/jpeg,image/png,image/webp" className="file:me-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-sm" />
         </Field>
         {isEdit && (
           <Field label="Status" name="status" error={errors.status}>
             <Select name="status" defaultValue={v?.status ?? "ACTIVE"}>
               {PATIENT_STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {titleCase(s)}
+                  {enumLabel(t, s)}
                 </option>
               ))}
             </Select>
@@ -167,10 +169,10 @@ export function PatientForm({ patientId, initial, today }: { patientId?: string;
 
       <div className="flex justify-end gap-2 border-t border-slate-100 pt-5">
         <LinkButton href={patientId ? `/patients/${patientId}` : "/patients"} variant="outline">
-          Cancel
+          {t("Cancel")}
         </LinkButton>
         <Button type="submit" loading={pending} icon={<Save className="size-4" />}>
-          {isEdit ? "Save changes" : "Save patient"}
+          {t(isEdit ? "Save changes" : "Save patient")}
         </Button>
       </div>
     </form>

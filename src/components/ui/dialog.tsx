@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/format";
+import { useT } from "@/components/i18n-provider";
 
 interface DialogProps {
   open: boolean;
@@ -20,6 +21,7 @@ const sizes = { sm: "max-w-md", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl"
 
 export function Dialog({ open, onClose, title, description, children, size = "md", locked }: DialogProps) {
   const titleId = useId();
+  const t = useT();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   const lockedRef = useRef(locked);
@@ -87,7 +89,7 @@ export function Dialog({ open, onClose, title, description, children, size = "md
             onClick={onClose}
             disabled={locked}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
-            aria-label="Close"
+            aria-label={t("Close")}
           >
             <X className="size-5" />
           </button>

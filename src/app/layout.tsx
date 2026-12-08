@@ -1,6 +1,19 @@
 import type { Metadata, Viewport } from "next";
+import { Noto_Nastaliq_Urdu } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
+import { I18nProvider } from "@/components/i18n-provider";
+import { isRtl } from "@/lib/i18n";
+import { getPreferences } from "@/lib/i18n/server";
+
+// Free Google font, downloaded at build time and served by the app itself (no outside requests).
+const urduFont = Noto_Nastaliq_Urdu({
+  subsets: ["arabic"],
+  weight: ["400", "700"],
+  display: "swap",
+  preload: false,
+  variable: "--font-urdu",
+});
 
 export const metadata: Metadata = {
   title: { default: "DUK Admin Panel", template: "%s · DUK Admin" },
@@ -14,11 +27,20 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const prefs = await getPreferences();
   return (
-    <html lang="en">
+    <html
+      lang={prefs.locale}
+      dir={isRtl(prefs.locale) ? "rtl" : "ltr"}
+      data-text-size={prefs.textSize}
+      data-contrast={prefs.contrast}
+      className={urduFont.variable}
+    >
       <body>
-        <ToastProvider>{children}</ToastProvider>
+        <I18nProvider locale={prefs.locale}>
+          <ToastProvider>{children}</ToastProvider>
+        </I18nProvider>
       </body>
     </html>
   );

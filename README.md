@@ -158,6 +158,14 @@ HTTPS is automatic. No cron jobs, file storage or extra services are needed.
 
 ---
 
+## Language (English / اردو) and accessibility
+
+- **Urdu:** the English / اردو switch in the top bar (and on the login page) changes the whole interface to Urdu. The layout switches to right-to-left, and Urdu text uses the free Noto Nastaliq Urdu font, which is downloaded at build time and served by the app itself. Names, notes and other data typed by staff are never translated. Dates, phone numbers and amounts stay in the usual English format.
+- **Accessibility** (My account → Accessibility & language): text size (Normal / Large / Extra large), a high-contrast mode, and a "Skip to main content" link for keyboard users. Animations are reduced for people who switch them off in their operating system.
+- **Saved per device.** Each choice is stored in a cookie on that computer, so one staff member can use large Urdu text without changing anyone else's screen. Nothing is stored in the database.
+- **Translations** are in `src/lib/i18n/ur.ts`. The English text is the key, so adding a line there translates a new piece of text, and anything missing simply stays in English. Ask a native Urdu speaker at the Centre to review the wording before go-live. `tests/i18n.test.ts` checks that every option list is translated and that no `{placeholder}` was lost.
+- **Cost:** no paid service and no extra package. Everything above uses Next.js, Tailwind and Google Fonts, which are free.
+
 ## REST API
 
 Every endpoint requires a logged-in session cookie, which you get from `POST /api/auth/login`. Errors use the shape `{ "error": "...", "fieldErrors"?: {...} }`.

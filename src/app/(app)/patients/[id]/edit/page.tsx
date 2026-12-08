@@ -6,6 +6,7 @@ import { toDateInput, todayDateOnly } from "@/lib/dates";
 import { AppError } from "@/lib/errors";
 import { Card, PageHeader } from "@/components/ui/misc";
 import { PatientForm } from "@/components/forms/patient-form";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Edit patient" };
 
@@ -16,9 +17,10 @@ export default async function EditPatientPage({ params }: { params: Promise<{ id
     if (e instanceof AppError && e.status === 404) notFound();
     throw e;
   });
+  const t = await getT();
   return (
     <>
-      <PageHeader title={`Edit ${p.fullName}`} description={`Patient ID ${p.patientCode}`} />
+      <PageHeader title={t("Edit {name}", { name: p.fullName })} description={t("Patient ID {code}", { code: p.patientCode })} />
       <Card className="p-6">
         <PatientForm
           patientId={p.id}

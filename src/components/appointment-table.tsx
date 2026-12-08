@@ -7,7 +7,8 @@ import { deleteAppointmentAction } from "@/actions/appointments";
 import { formatDateTime, toDateTimeInput } from "@/lib/dates";
 import { describeLead } from "@/lib/reminders";
 import { can } from "@/lib/permissions";
-import { titleCase } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
+import { enumLabel } from "@/lib/i18n";
 import type { RoleName } from "@/lib/constants";
 import type { DoctorOption } from "@/components/forms/clinical-forms";
 
@@ -25,7 +26,8 @@ export interface AppointmentRow {
   doctor: { id: string; name: string; specialty: string };
 }
 
-export function AppointmentTable({ items, role, doctors, showPatient }: { items: AppointmentRow[]; role: RoleName; doctors: DoctorOption[]; showPatient?: boolean }) {
+export async function AppointmentTable({ items, role, doctors, showPatient }: { items: AppointmentRow[]; role: RoleName; doctors: DoctorOption[]; showPatient?: boolean }) {
+  const t = await getT();
   const now = new Date();
   const minDateTime = toDateTimeInput(now);
   const write = can(role, "write");
@@ -33,13 +35,13 @@ export function AppointmentTable({ items, role, doctors, showPatient }: { items:
     <Table>
       <THead>
         <tr>
-          <Th>Date & time</Th>
-          {showPatient && <Th>Patient</Th>}
-          <Th>Doctor</Th>
-          <Th>Place & reason</Th>
-          <Th>Reminders</Th>
-          <Th>Status</Th>
-          <Th className="text-right">Actions</Th>
+          <Th>{t("Date & time")}</Th>
+          {showPatient && <Th>{t("Patient")}</Th>}
+          <Th>{t("Doctor")}</Th>
+          <Th>{t("Place & reason")}</Th>
+          <Th>{t("Reminders")}</Th>
+          <Th>{t("Status")}</Th>
+          <Th className="text-end">{t("Actions")}</Th>
         </tr>
       </THead>
       <TBody>
@@ -63,11 +65,11 @@ export function AppointmentTable({ items, role, doctors, showPatient }: { items:
               <Td className="max-w-xs">
                 <p>{a.location}</p>
                 <p className="text-xs text-slate-500">{a.reason}</p>
-                {a.visitNotes && <p className="mt-1 rounded bg-slate-50 px-2 py-1 text-xs text-slate-600">Notes: {a.visitNotes}</p>}
+                {a.visitNotes && <p className="mt-1 rounded bg-slate-50 px-2 py-1 text-xs text-slate-600">{t("Notes")}: {a.visitNotes}</p>}
               </Td>
-              <Td className="text-xs text-slate-500">{a.remindBeforeMinutes.length ? a.remindBeforeMinutes.map(describeLead).join(", ") : "None"}</Td>
+              <Td className="text-xs text-slate-500">{a.remindBeforeMinutes.length ? a.remindBeforeMinutes.map((m) => t(describeLead(m))).join(", ") : t("None")}</Td>
               <Td>
-                <Badge tone={overdue ? "red" : STATUS_TONE[a.status]}>{overdue ? "Overdue: update" : titleCase(a.status)}</Badge>
+                <Badge tone={overdue ? "red" : STATUS_TONE[a.status]}>{overdue ? t("Overdue: update") : enumLabel(t, a.status)}</Badge>
               </Td>
               <Td>
                 <div className="flex flex-wrap justify-end gap-1">
@@ -94,7 +96,7 @@ export function AppointmentTable({ items, role, doctors, showPatient }: { items:
                     <ConfirmAction
                       action={deleteAppointmentAction.bind(null, a.id)}
                       title="Delete appointment?"
-                      description={`This permanently removes the appointment on ${formatDateTime(a.appointmentAt)}. To keep history, mark it Cancelled instead.`}
+                      description={t("This permanently removes the appointment on {date}. To keep history, mark it Cancelled instead.", { date: formatDateTime(a.appointmentAt) })}
                       iconOnly
                     />
                   )}

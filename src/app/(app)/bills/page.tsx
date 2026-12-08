@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/auth/current-user";
 import { listBills } from "@/lib/services/bills";
 import { formatDate } from "@/lib/dates";
 import { formatCurrency, titleCase } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
+import { enumLabel } from "@/lib/i18n";
 import { BILL_CATEGORIES, BILL_STATUSES, PAID_BY } from "@/lib/constants";
 import { Badge, Card, EmptyState, PageHeader, STATUS_TONE } from "@/components/ui/misc";
 import { AnchorButton } from "@/components/ui/button";
@@ -20,16 +22,17 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
   const page = Math.max(1, Number(sp.page) || 1);
   const filter = { month: sp.month, paidBy: sp.paidBy, status: sp.status, category: sp.category, search: sp.search };
   const result = await listBills(user, filter, page);
+  const t = await getT();
   const qs = new URLSearchParams(Object.entries(filter).filter((e): e is [string, string] => Boolean(e[1]))).toString();
 
   return (
     <>
       <PageHeader
-        title="Medical bills"
-        description="All bills across patients. Filter by month, payer or status. Add bills from each patient's profile."
+        title={t("Medical bills")}
+        description={t("All bills across patients. Filter by month, payer or status. Add bills from each patient's profile.")}
         actions={
           <AnchorButton href={`/api/export/bills${qs ? `?${qs}` : ""}`} icon={<Download className="size-4" />}>
-            Export CSV
+            {t("Export CSV")}
           </AnchorButton>
         }
       />
@@ -37,7 +40,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
         <FilterBar action="/bills" searchValue={sp.search} searchPlaceholder="Description, patient name or ID" clearHref="/bills">
           <div>
             <label htmlFor="f-month" className="mb-1 block text-xs font-medium text-slate-500">
-              Month
+              {t("Month")}
             </label>
             <input id="f-month" type="month" name="month" defaultValue={sp.month} className="h-10 rounded-lg border border-slate-300 px-3 text-sm" />
           </div>
@@ -47,24 +50,24 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
         </FilterBar>
         <div className="flex flex-wrap gap-6 border-b border-slate-100 bg-slate-50 px-5 py-3 text-sm">
           <p>
-            <span className="text-slate-500">Bills matching filters:</span> <strong>{result.total}</strong>
+            <span className="text-slate-500">{t("Bills matching filters:")}</span> <strong>{result.total}</strong>
           </p>
           <p>
-            <span className="text-slate-500">Total amount:</span> <strong>{formatCurrency(result.sum)}</strong>
+            <span className="text-slate-500">{t("Total amount:")}</span> <strong>{formatCurrency(result.sum)}</strong>
           </p>
         </div>
         {result.items.length === 0 ? (
-          <EmptyState icon={<ReceiptText className="size-6" />} title="No bills match" />
+          <EmptyState icon={<ReceiptText className="size-6" />} title={t("No bills match")} />
         ) : (
           <Table>
             <THead>
               <tr>
-                <Th>Date</Th>
-                <Th>Patient</Th>
-                <Th>Description</Th>
-                <Th className="text-right">Amount</Th>
-                <Th>Paid by</Th>
-                <Th>Status</Th>
+                <Th>{t("Date")}</Th>
+                <Th>{t("Patient")}</Th>
+                <Th>{t("Description")}</Th>
+                <Th className="text-end">{t("Amount")}</Th>
+                <Th>{t("Paid by")}</Th>
+                <Th>{t("Status")}</Th>
               </tr>
             </THead>
             <TBody>
@@ -80,14 +83,14 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
                   <Td>
                     {b.description}
                     <p className="text-xs text-slate-500">
-                      {titleCase(b.category)}
-                      {b.receipts.length ? " · receipt attached" : ""}
+                      {enumLabel(t, b.category)}
+                      {b.receipts.length ? ` · ${t("receipt attached")}` : ""}
                     </p>
                   </Td>
-                  <Td className="text-right font-semibold whitespace-nowrap">{formatCurrency(b.amount)}</Td>
-                  <Td>{titleCase(b.paidBy)}</Td>
+                  <Td className="text-end font-semibold whitespace-nowrap">{formatCurrency(b.amount)}</Td>
+                  <Td>{enumLabel(t, b.paidBy)}</Td>
                   <Td>
-                    <Badge tone={STATUS_TONE[b.status]}>{titleCase(b.status)}</Badge>
+                    <Badge tone={STATUS_TONE[b.status]}>{enumLabel(t, b.status)}</Badge>
                   </Td>
                 </tr>
               ))}

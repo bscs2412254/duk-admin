@@ -4,7 +4,7 @@ import { cn } from "@/lib/format";
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className={cn("overflow-x-auto", className)}>
-      <table className="min-w-full divide-y divide-slate-200 text-left text-sm">{children}</table>
+      <table className="min-w-full divide-y divide-slate-200 text-start text-sm">{children}</table>
     </div>
   );
 }

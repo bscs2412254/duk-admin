@@ -1,6 +1,24 @@
+/**
+ * Wrap left-to-right text (dates, amounts, codes) in invisible Unicode isolation marks, so it
+ * keeps its order inside right-to-left Urdu sentences ("09 Dec 2026, 11:00 am" instead of
+ * "11:00 am 09"). The marks are invisible and change nothing in English.
+ */
+const LRI = "\u2066"; // left-to-right isolate
+const PDI = "\u2069"; // pop directional isolate
+
+export function ltr(text: string): string {
+  return `${LRI}${text}${PDI}`;
+}
+
+/** Remove the isolation marks again, for CSV files and other plain-text output. */
+export function stripBidi(text: string): string {
+  return text.replace(/[\u2066-\u2069]/g, "");
+}
+
 export function formatCurrency(amount: number | string | { toString(): string }): string {
   const n = typeof amount === "number" ? amount : Number(amount.toString());
-  return `Rs ${new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 }).format(n)}`;
+  // A non-breaking space keeps "Rs" and the number on the same line.
+  return ltr(`Rs\u00a0${new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 }).format(n)}`);
 }
 
 export function titleCase(value: string): string {

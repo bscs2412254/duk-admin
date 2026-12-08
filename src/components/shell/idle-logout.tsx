@@ -5,6 +5,7 @@ import { Clock } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/components/i18n-provider";
 
 const WARNING_SECONDS = 60;
 const RENEW_EVERY_MS = 2 * 60_000;
@@ -17,6 +18,7 @@ export function IdleLogout({ idleMinutes }: { idleMinutes: number }) {
   const lastActivity = useRef(0);
   const lastRenew = useRef(0);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const t = useT();
 
   useEffect(() => {
     const now = Date.now();
@@ -53,16 +55,16 @@ export function IdleLogout({ idleMinutes }: { idleMinutes: number }) {
   }, [idleMinutes]);
 
   return (
-    <Dialog open={secondsLeft !== null} onClose={() => setSecondsLeft(null)} title="Are you still there?" size="sm">
+    <Dialog open={secondsLeft !== null} onClose={() => setSecondsLeft(null)} title={t("Are you still there?")} size="sm">
       <div className="flex items-start gap-3">
         <Clock className="mt-0.5 size-5 shrink-0 text-amber-600" />
         <p className="text-sm text-slate-600">
-          For the safety of patient records you will be logged out in <strong>{secondsLeft}</strong> seconds because of inactivity.
+          {t("For the safety of patient records you will be logged out in {n} seconds because of inactivity.", { n: secondsLeft ?? 0 })}
         </p>
       </div>
       <div className="mt-6 flex justify-end gap-2">
         <Button variant="outline" onClick={() => void logoutAction()}>
-          Log out now
+          {t("Log out now")}
         </Button>
         <Button
           onClick={() => {
@@ -70,7 +72,7 @@ export function IdleLogout({ idleMinutes }: { idleMinutes: number }) {
             void fetch("/api/auth/session", { cache: "no-store" });
           }}
         >
-          Stay signed in
+          {t("Stay signed in")}
         </Button>
       </div>
     </Dialog>

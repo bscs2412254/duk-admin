@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Plus, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { useT } from "@/components/i18n-provider";
 
 interface FormDialogProps {
   title: string;
@@ -21,7 +22,8 @@ interface FormDialogProps {
 /** A button that opens a form in a modal dialog. */
 export function FormDialog({ title, description, triggerLabel, mode = "create", size = "lg", triggerVariant, triggerSize = "md", iconOnly, children }: FormDialogProps) {
   const [open, setOpen] = useState(false);
-  const label = triggerLabel ?? (mode === "create" ? "Add" : "Edit");
+  const t = useT();
+  const label = t(triggerLabel ?? (mode === "create" ? "Add" : "Edit"));
   return (
     <>
       <Button
@@ -34,7 +36,7 @@ export function FormDialog({ title, description, triggerLabel, mode = "create", 
       >
         {iconOnly ? null : label}
       </Button>
-      <Dialog open={open} onClose={() => setOpen(false)} title={title} description={description} size={size}>
+      <Dialog open={open} onClose={() => setOpen(false)} title={t(title)} description={description ? t(description) : undefined} size={size}>
         {open && children(() => setOpen(false))}
       </Dialog>
     </>

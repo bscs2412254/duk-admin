@@ -17,6 +17,7 @@ import {
   type MedicineValues,
   type RecordValues,
 } from "@/components/forms/clinical-forms";
+import { useT } from "@/components/i18n-provider";
 import { AppointmentForm, OutcomeForm, RescheduleForm, type AppointmentValues } from "@/components/forms/appointment-forms";
 
 /*
@@ -58,12 +59,13 @@ export function BillDialogButton(props: { patientId: string; billId?: string; in
 
 export function UploadDialogButton(props: { patientId: string; kind?: string; medicalRecordId?: string; billId?: string; label?: string; small?: boolean }) {
   const [open, setOpen] = useState(false);
+  const t = useT();
   return (
     <>
       <Button variant={props.small ? "ghost" : "primary"} size={props.small ? "sm" : "md"} icon={<Upload className="size-4" />} onClick={() => setOpen(true)}>
-        {props.label ?? "Upload file"}
+        {t(props.label ?? "Upload file")}
       </Button>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Upload file" size="md">
+      <Dialog open={open} onClose={() => setOpen(false)} title={t("Upload file")} size="md">
         {open && <UploadForm {...props} onDone={() => setOpen(false)} />}
       </Dialog>
     </>
@@ -96,17 +98,18 @@ export function OutcomeDialogButton(props: {
   minDateTime: string;
 }) {
   const [mode, setMode] = useState<"closed" | "outcome" | "next">("closed");
+  const t = useT();
   return (
     <>
       <Button variant="outline" size="sm" icon={<ClipboardCheck className="size-4" />} onClick={() => setMode("outcome")}>
-        Outcome
+        {t("Outcome")}
       </Button>
-      <Dialog open={mode === "outcome"} onClose={() => setMode("closed")} title="Record visit outcome" size="md">
+      <Dialog open={mode === "outcome"} onClose={() => setMode("closed")} title={t("Record visit outcome")} size="md">
         {mode === "outcome" && (
           <OutcomeForm appointmentId={props.appointmentId} initialStatus={props.status} initialNotes={props.visitNotes} onDone={() => setMode("closed")} onBookNext={() => setMode("next")} />
         )}
       </Dialog>
-      <Dialog open={mode === "next"} onClose={() => setMode("closed")} title="Book next appointment" size="lg">
+      <Dialog open={mode === "next"} onClose={() => setMode("closed")} title={t("Book next appointment")} size="lg">
         {mode === "next" && <AppointmentForm initial={props.next} doctors={props.doctors} minDateTime={props.minDateTime} onDone={() => setMode("closed")} />}
       </Dialog>
     </>
@@ -115,12 +118,13 @@ export function OutcomeDialogButton(props: {
 
 export function RescheduleDialogButton(props: { appointmentId: string; current: string; minDateTime: string }) {
   const [open, setOpen] = useState(false);
+  const t = useT();
   return (
     <>
       <Button variant="ghost" size="sm" icon={<CalendarClock className="size-4" />} onClick={() => setOpen(true)}>
-        Reschedule
+        {t("Reschedule")}
       </Button>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Reschedule appointment" size="md">
+      <Dialog open={open} onClose={() => setOpen(false)} title={t("Reschedule appointment")} size="md">
         {open && <RescheduleForm {...props} onDone={() => setOpen(false)} />}
       </Dialog>
     </>

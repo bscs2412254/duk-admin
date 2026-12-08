@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { formatDateTime, formatTime } from "@/lib/dates";
 import { describeLead, DEFAULT_SNOOZE_MINUTES } from "@/lib/reminders";
 import { BACKGROUND_HEADER } from "@/lib/auth/constants";
+import { useT } from "@/components/i18n-provider";
 
 interface DueReminder {
   appointmentId: string;
@@ -52,6 +53,7 @@ export function ReminderPoller() {
   const dismissedLocally = useRef(new Set<string>());
   const router = useRouter();
   const toast = useToast();
+  const t = useT();
 
   const notify = useCallback((items: DueReminder[]) => {
     if (typeof window === "undefined" || !("Notification" in window) || Notification.permission !== "granted") return;
@@ -64,8 +66,8 @@ export function ReminderPoller() {
     for (const r of items) {
       const key = reminderKey(r);
       if (seen.includes(key)) continue;
-      const n = new Notification(`Appointment: ${r.patient.fullName}`, {
-        body: `${formatDateTime(r.appointmentAt)} with ${r.doctor.name} at ${r.location}`,
+      const n = new Notification(t("Appointment: {name}", { name: r.patient.fullName }), {
+        body: t("{when} with {doctor} at {place}", { when: formatDateTime(r.appointmentAt), doctor: r.doctor.name, place: r.location }),
         tag: key,
         requireInteraction: true,
       });
@@ -76,7 +78,7 @@ export function ReminderPoller() {
       seen.push(key);
     }
     sessionStorage.setItem(NOTIFIED_KEY, JSON.stringify(seen.slice(-200)));
-  }, []);
+  }, [t]);
 
   const poll = useCallback(async () => {
     try {
@@ -134,14 +136,14 @@ export function ReminderPoller() {
       return;
     }
     setDue((d) => d.filter((x) => reminderKey(x) !== reminderKey(r)));
-    toast.info(`Reminder snoozed for ${DEFAULT_SNOOZE_MINUTES} minutes`);
+    toast.info(t("Reminder snoozed for {n} minutes", { n: DEFAULT_SNOOZE_MINUTES }));
   }
 
   async function enableNotifications() {
     if (!("Notification" in window)) return;
     const result = await Notification.requestPermission();
     setPermission(result);
-    if (result === "granted") toast.success("Desktop notifications enabled");
+    if (result === "granted") toast.success(t("Desktop notifications enabled"));
   }
 
   const count = due.length;
@@ -152,27 +154,27 @@ export function ReminderPoller() {
         type="button"
         onClick={() => setShowList(true)}
         className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100"
-        aria-label={`Appointment reminders${count ? `: ${count} due` : ""}`}
+        aria-label={count ? t("Appointment reminders: {n} due", { n: count }) : t("Appointment reminders")}
       >
         {count ? <BellRing className="size-6 text-amber-600" /> : <Bell className="size-6" />}
         {count > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-red-600 text-[0.7rem] font-bold text-white">
+          <span className="absolute -top-0.5 -end-0.5 flex size-5 items-center justify-center rounded-full bg-red-600 text-[0.7rem] font-bold text-white">
             {count}
           </span>
         )}
       </button>
 
       {/* The pop-up for the most urgent due reminder */}
-      <Dialog open={!!current && !showList} onClose={() => current && void snooze(current)} title="Appointment reminder" size="md" locked={busy}>
+      <Dialog open={!!current && !showList} onClose={() => current && void snooze(current)} title={t("Appointment reminder")} size="md" locked={busy}>
         {current && (
           <div>
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
               <p className="flex items-center gap-2 text-sm font-medium text-amber-800">
                 <BellRing className="size-4" />
-                Reminder {describeLead(current.minutesBefore)} the appointment
+                {t("Reminder: {lead} the appointment", { lead: t(describeLead(current.minutesBefore)) })}
               </p>
               <p className="mt-2 text-xl font-bold text-slate-900">{current.patient.fullName}</p>
-              <p className="text-sm text-slate-600">{current.patient.patientCode}</p>
+              <p className="font-mono text-sm text-slate-600">{current.patient.patientCode}</p>
             </div>
             <dl className="mt-4 space-y-2.5 text-[0.95rem]">
               <div className="flex items-center gap-3">
@@ -194,16 +196,16 @@ export function ReminderPoller() {
                 <dd className="text-slate-600">{current.reason}</dd>
               </div>
             </dl>
-            {due.length > 1 && <p className="mt-4 text-sm text-slate-500">{due.length - 1} more reminder(s) waiting.</p>}
+            {due.length > 1 && <p className="mt-4 text-sm text-slate-500">{t("{n} more reminder(s) waiting.", { n: due.length - 1 })}</p>}
             <div className="mt-6 flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => void snooze(current)} disabled={busy}>
-                Snooze {DEFAULT_SNOOZE_MINUTES} min
+                {t("Snooze {n} min", { n: DEFAULT_SNOOZE_MINUTES })}
               </Button>
               <Button variant="secondary" onClick={() => void acknowledge(current, () => router.push(`/patients/${current.patient.id}?tab=appointments`))} disabled={busy}>
-                Open patient
+                {t("Open patient")}
               </Button>
               <Button onClick={() => void acknowledge(current)} loading={busy}>
-                Acknowledge
+                {t("Acknowledge")}
               </Button>
             </div>
           </div>
@@ -211,23 +213,23 @@ export function ReminderPoller() {
       </Dialog>
 
       {/* Bell panel: due reminders + today's upcoming appointments */}
-      <Dialog open={showList} onClose={() => setShowList(false)} title="Reminders & today's appointments" size="md">
+      <Dialog open={showList} onClose={() => setShowList(false)} title={t("Reminders & today's appointments")} size="md">
         {permission === "default" && (
           <div className="mb-4 flex items-center justify-between gap-3 rounded-lg bg-sky-50 px-4 py-3 text-sm text-sky-800">
-            <span>Allow desktop notifications so reminders appear even when this tab is in the background.</span>
+            <span>{t("Allow desktop notifications so reminders appear even when this tab is in the background.")}</span>
             <Button size="sm" onClick={() => void enableNotifications()}>
-              Enable
+              {t("Enable")}
             </Button>
           </div>
         )}
         {permission === "denied" && (
           <p className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Desktop notifications are blocked in this browser. Pop-ups inside the app still work.
+            {t("Desktop notifications are blocked in this browser. Pop-ups inside the app still work.")}
           </p>
         )}
-        <h3 className="text-sm font-semibold text-slate-700">Due now</h3>
+        <h3 className="text-sm font-semibold text-slate-700">{t("Due now")}</h3>
         {due.length === 0 ? (
-          <p className="mt-1 mb-4 text-sm text-slate-500">No reminders due.</p>
+          <p className="mt-1 mb-4 text-sm text-slate-500">{t("No reminders due.")}</p>
         ) : (
           <ul className="mt-2 mb-4 space-y-2">
             {due.map((r) => (
@@ -239,22 +241,22 @@ export function ReminderPoller() {
                   </p>
                 </div>
                 <Button size="sm" onClick={() => void acknowledge(r)} disabled={busy}>
-                  Acknowledge
+                  {t("Acknowledge")}
                 </Button>
               </li>
             ))}
           </ul>
         )}
-        <h3 className="text-sm font-semibold text-slate-700">Next 24 hours</h3>
+        <h3 className="text-sm font-semibold text-slate-700">{t("Next 24 hours")}</h3>
         {upcoming.length === 0 ? (
-          <p className="mt-1 text-sm text-slate-500">No appointments in the next 24 hours.</p>
+          <p className="mt-1 text-sm text-slate-500">{t("No appointments in the next 24 hours.")}</p>
         ) : (
           <ul className="mt-2 divide-y divide-slate-100">
             {upcoming.map((a) => (
               <li key={a.id}>
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between gap-3 py-2 text-left text-sm hover:bg-slate-50"
+                  className="flex w-full items-center justify-between gap-3 py-2 text-start text-sm hover:bg-slate-50"
                   onClick={() => {
                     setShowList(false);
                     router.push(`/patients/${a.patient.id}?tab=appointments`);

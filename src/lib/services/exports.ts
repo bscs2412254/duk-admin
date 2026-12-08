@@ -5,6 +5,7 @@ import { can } from "@/lib/permissions";
 import { forbidden } from "@/lib/errors";
 import { toCsv } from "@/lib/csv";
 import { formatDateTime, toDateInput } from "@/lib/dates";
+import { stripBidi } from "@/lib/format";
 import { billWhere, type BillListFilter } from "@/lib/services/bills";
 
 /**
@@ -84,7 +85,7 @@ export async function appointmentsCsv(actor: Actor, from?: Date, to?: Date) {
   await audit(actor, "EXPORT", "Appointment", null, { rows: rows.length, format: "csv" });
   return toCsv(
     ["Date & time", "Patient ID", "Patient", "Doctor", "Specialty", "Location", "Reason", "Status", "Visit notes"],
-    rows.map((a) => [formatDateTime(a.appointmentAt), a.patient.patientCode, a.patient.fullName, a.doctor.name, a.doctor.specialty, a.location, a.reason, a.status, a.visitNotes]),
+    rows.map((a) => [stripBidi(formatDateTime(a.appointmentAt)), a.patient.patientCode, a.patient.fullName, a.doctor.name, a.doctor.specialty, a.location, a.reason, a.status, a.visitNotes]),
   );
 }
 

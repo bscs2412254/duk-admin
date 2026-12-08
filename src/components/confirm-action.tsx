@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import type { ActionResult } from "@/lib/action-result";
+import { useT } from "@/components/i18n-provider";
 
 interface ConfirmActionProps {
   action: () => Promise<ActionResult<unknown>>;
@@ -43,6 +44,7 @@ export function ConfirmAction({
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const toast = useToast();
+  const t = useT();
 
   function confirm() {
     setError(null);
@@ -67,27 +69,27 @@ export function ConfirmAction({
         onClick={() => setOpen(true)}
         icon={danger ? <Trash2 className="size-4" /> : undefined}
         className={danger && triggerVariant === "ghost" ? "text-red-600 hover:bg-red-50 hover:text-red-700" : undefined}
-        aria-label={iconOnly ? triggerLabel : undefined}
-        title={iconOnly ? triggerLabel : undefined}
+        aria-label={iconOnly ? t(triggerLabel) : undefined}
+        title={iconOnly ? t(triggerLabel) : undefined}
       >
-        {iconOnly ? null : triggerLabel}
+        {iconOnly ? null : t(triggerLabel)}
       </Button>
-      <Dialog open={open} onClose={() => setOpen(false)} title={title} size="sm" locked={pending}>
+      <Dialog open={open} onClose={() => setOpen(false)} title={t(title)} size="sm" locked={pending}>
         <div className="flex gap-3">
           {danger && (
             <div className="h-fit rounded-full bg-red-50 p-2 text-red-600">
               <AlertTriangle className="size-5" />
             </div>
           )}
-          <div className="text-sm text-slate-600">{description}</div>
+          <div className="text-sm text-slate-600">{typeof description === "string" ? t(description) : description}</div>
         </div>
-        {error && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        {error && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{t(error)}</p>}
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant={danger ? "danger" : "primary"} onClick={confirm} loading={pending}>
-            {confirmLabel}
+            {t(confirmLabel)}
           </Button>
         </div>
       </Dialog>

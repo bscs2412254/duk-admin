@@ -6,9 +6,11 @@ import { changePasswordAction } from "@/actions/auth";
 import { useActionForm } from "@/components/use-action-form";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/field";
+import { useT } from "@/components/i18n-provider";
 
 export function ChangePasswordForm({ redirectOnSuccess }: { redirectOnSuccess?: boolean }) {
   const router = useRouter();
+  const t = useT();
   const { onSubmit, pending, errors, formError } = useActionForm(changePasswordAction, {
     onSuccess: (data) => {
       if (redirectOnSuccess && data) router.replace(data.redirectTo);
@@ -27,7 +29,7 @@ export function ChangePasswordForm({ redirectOnSuccess }: { redirectOnSuccess?: 
         <Input name="confirmPassword" type="password" autoComplete="new-password" required error={errors.confirmPassword} />
       </Field>
       <Button type="submit" className="w-full" loading={pending} icon={<KeyRound className="size-4" />}>
-        Change password
+        {t("Change password")}
       </Button>
     </form>
   );

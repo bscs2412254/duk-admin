@@ -7,15 +7,17 @@ import { FormDialog } from "@/components/form-dialog";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input, Select } from "@/components/ui/field";
 import { ROLES, ROLE_LABELS } from "@/lib/constants";
+import { useT } from "@/components/i18n-provider";
 
 function Actions({ pending, onCancel }: { pending: boolean; onCancel: () => void }) {
+  const t = useT();
   return (
     <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
       <Button variant="outline" onClick={onCancel} disabled={pending}>
-        Cancel
+        {t("Cancel")}
       </Button>
       <Button type="submit" loading={pending} icon={<Save className="size-4" />}>
-        Save
+        {t("Save")}
       </Button>
     </div>
   );
@@ -32,6 +34,7 @@ export interface DoctorValues {
 }
 
 function DoctorForm({ doctorId, initial, onDone }: { doctorId?: string; initial?: DoctorValues; onDone: () => void }) {
+  const t = useT();
   const { onSubmit, pending, errors, formError } = useActionForm<unknown>((input) => (doctorId ? updateDoctorAction(doctorId, { ...input, active: input.active === "on" }) : createDoctorAction(input)), {
     onSuccess: onDone,
   });
@@ -55,7 +58,7 @@ function DoctorForm({ doctorId, initial, onDone }: { doctorId?: string; initial?
       {doctorId && (
         <label className="flex items-center gap-2 text-sm text-slate-700">
           <input type="checkbox" name="active" defaultChecked={initial?.active ?? true} className="size-4 accent-brand-600" />
-          Active (shown when booking appointments)
+          {t("Active (shown when booking appointments)")}
         </label>
       )}
       <Actions pending={pending} onCancel={onDone} />
@@ -82,6 +85,7 @@ export interface UserValues {
 }
 
 function UserForm({ userId, initial, onDone }: { userId?: string; initial?: UserValues; onDone: () => void }) {
+  const t = useT();
   const { onSubmit, pending, errors, formError } = useActionForm<unknown>((input) => (userId ? updateUserAction(userId, { ...input, active: input.active === "on" }) : createUserAction(input)), {
     onSuccess: onDone,
   });
@@ -104,7 +108,7 @@ function UserForm({ userId, initial, onDone }: { userId?: string; initial?: User
           <Select name="role" defaultValue={initial?.role ?? "STAFF"} error={errors.role}>
             {ROLES.map((r) => (
               <option key={r} value={r}>
-                {ROLE_LABELS[r]}
+                {t(ROLE_LABELS[r])}
               </option>
             ))}
           </Select>
@@ -118,7 +122,7 @@ function UserForm({ userId, initial, onDone }: { userId?: string; initial?: User
       {userId && (
         <label className="flex items-center gap-2 text-sm text-slate-700">
           <input type="checkbox" name="active" defaultChecked={initial?.active ?? true} className="size-4 accent-brand-600" />
-          Account active (can log in)
+          {t("Account active (can log in)")}
         </label>
       )}
       <Actions pending={pending} onCancel={onDone} />
@@ -136,11 +140,12 @@ export function UserDialogButton(props: { userId?: string; initial?: UserValues 
 }
 
 function ResetPasswordForm({ userId, onDone }: { userId: string; onDone: () => void }) {
+  const t = useT();
   const { onSubmit, pending, errors, formError } = useActionForm((input) => resetUserPasswordAction(userId, input), { onSuccess: onDone });
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <FormError message={formError} />
-      <p className="text-sm text-slate-600">Set a temporary password. The account is unlocked and the user must choose a new password at next login.</p>
+      <p className="text-sm text-slate-600">{t("Set a temporary password. The account is unlocked and the user must choose a new password at next login.")}</p>
       <Field label="Temporary password" name="password" error={errors.password} required>
         <Input type="text" name="password" required autoComplete="new-password" error={errors.password} />
       </Field>
@@ -150,8 +155,9 @@ function ResetPasswordForm({ userId, onDone }: { userId: string; onDone: () => v
 }
 
 export function ResetPasswordDialogButton({ userId, username }: { userId: string; username: string }) {
+  const t = useT();
   return (
-    <FormDialog title={`Reset password for @${username}`} mode="edit" triggerLabel="Reset password" size="sm" triggerSize="sm" triggerVariant="ghost">
+    <FormDialog title={t("Reset password for @{username}", { username })} mode="edit" triggerLabel="Reset password" size="sm" triggerSize="sm" triggerVariant="ghost">
       {(close) => <ResetPasswordForm userId={userId} onDone={close} />}
     </FormDialog>
   );

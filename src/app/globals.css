@@ -34,6 +34,135 @@
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Text size (My account → Accessibility). Every size in the app is    */
+/* in rem, so changing the root size scales text, buttons and spacing. */
+/* ------------------------------------------------------------------ */
+html[data-text-size="large"] {
+  font-size: 18px;
+}
+html[data-text-size="xlarge"] {
+  font-size: 20px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Urdu: Nastaliq script needs a little more size and line height.     */
+/* Numbers, dates and codes stay in the normal font so they line up.   */
+/* ------------------------------------------------------------------ */
+html[lang="ur"] {
+  font-size: 17px;
+}
+html[lang="ur"][data-text-size="large"] {
+  font-size: 19px;
+}
+html[lang="ur"][data-text-size="xlarge"] {
+  font-size: 21px;
+}
+/* Latin letters and digits keep the normal system font (names, codes, dates); only Urdu */
+/* characters use Nastaliq. unicode-range makes this alias cover Latin characters only.  */
+@font-face {
+  font-family: "DUK Latin";
+  src: local("Segoe UI"), local("SegoeUI"), local("Roboto"), local("Helvetica Neue"), local("Arial");
+  font-weight: 400;
+  unicode-range: U+0000-024F, U+2000-206F, U+20A8, U+2190-21FF;
+}
+@font-face {
+  font-family: "DUK Latin";
+  src: local("Segoe UI Semibold"), local("SegoeUI-Semibold"), local("Roboto Medium"), local("Arial Bold");
+  font-weight: 500 600;
+  unicode-range: U+0000-024F, U+2000-206F, U+20A8, U+2190-21FF;
+}
+@font-face {
+  font-family: "DUK Latin";
+  src: local("Segoe UI Bold"), local("SegoeUI-Bold"), local("Roboto Bold"), local("Arial Bold");
+  font-weight: 700 900;
+  unicode-range: U+0000-024F, U+2000-206F, U+20A8, U+2190-21FF;
+}
+html[lang="ur"] body {
+  font-family: "DUK Latin", var(--font-urdu), var(--font-sans);
+  line-height: 1.9;
+}
+html[lang="ur"] :is(input, select, textarea, button) {
+  font-family: "DUK Latin", var(--font-urdu), var(--font-sans);
+}
+/* Nastaliq letters are tall: give headings room so they are not clipped. */
+html[lang="ur"] :is(h1, h2, h3, .leading-tight) {
+  line-height: 1.75;
+}
+html[lang="ur"] :is(.uppercase) {
+  letter-spacing: 0;
+}
+html[lang="ur"] :is(input, textarea, code, kbd, .font-mono, [lang="en"]) {
+  font-family: var(--font-sans);
+}
+
+/* ------------------------------------------------------------------ */
+/* High contrast (My account → Accessibility): darker text and borders,*/
+/* underlined links and a thick focus ring for low-vision users.       */
+/* ------------------------------------------------------------------ */
+html[data-contrast="high"] body {
+  @apply bg-white text-black;
+}
+html[data-contrast="high"] main :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-slate-700) {
+  color: #1e293b;
+}
+html[data-contrast="high"] main :is(.text-slate-800, .text-slate-900) {
+  color: #000;
+}
+html[data-contrast="high"] :is(.border-slate-100, .border-slate-200, .border-slate-300, .divide-slate-100 > *, .divide-slate-200 > *) {
+  border-color: #475569;
+}
+html[data-contrast="high"] aside :is(.text-slate-300, .text-slate-400, .text-slate-500) {
+  color: #fff;
+}
+html[data-contrast="high"] main a:not([class*="bg-"]):not([class*="rounded"]) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+html[data-contrast="high"] :focus-visible {
+  outline-width: 4px;
+  outline-color: #000;
+  box-shadow: 0 0 0 6px #facc15;
+}
+html[data-contrast="high"] ::placeholder {
+  color: #475569;
+}
+
+/* ------------------------------------------------------------------ */
+/* Scrollbars: thin and colour-matched instead of the browser default. */
+/* ------------------------------------------------------------------ */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.14) transparent;
+}
+.sidebar-scroll:hover {
+  scrollbar-color: rgb(255 255 255 / 0.28) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.14);
+  border-radius: 9999px;
+}
+.sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;

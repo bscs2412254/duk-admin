@@ -3,6 +3,8 @@
  * and always formatted in UTC. Date-times (appointments, audit) are shown in the Centre's
  * timezone (NEXT_PUBLIC_APP_TIMEZONE, default Asia/Karachi) so the server's own timezone never matters.
  */
+import { ltr } from "@/lib/format";
+
 export const APP_TIMEZONE = process.env.NEXT_PUBLIC_APP_TIMEZONE || "Asia/Karachi";
 
 const DAY_MS = 86_400_000;
@@ -94,13 +96,14 @@ export function todayDateOnly(now: Date = new Date(), tz: string = APP_TIMEZONE)
 export function formatDate(d: Date | string | null | undefined): string {
   if (!d) return "—";
   const date = typeof d === "string" ? new Date(d) : d;
-  return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+  return ltr(new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(date));
 }
 
 export function formatDateTime(d: Date | string | null | undefined, tz: string = APP_TIMEZONE): string {
   if (!d) return "—";
   const date = typeof d === "string" ? new Date(d) : d;
-  return new Intl.DateTimeFormat("en-GB", {
+  return ltr(
+    new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -108,12 +111,13 @@ export function formatDateTime(d: Date | string | null | undefined, tz: string =
     minute: "2-digit",
     hour12: true,
     timeZone: tz,
-  }).format(date);
+  }).format(date),
+  );
 }
 
 export function formatTime(d: Date | string, tz: string = APP_TIMEZONE): string {
   const date = typeof d === "string" ? new Date(d) : d;
-  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: tz }).format(date);
+  return ltr(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: tz }).format(date));
 }
 
 /** Age in whole years at `at` (both date-only values). */
@@ -141,9 +145,7 @@ export function monthKeyTz(d: Date, tz: string = APP_TIMEZONE): string {
 
 export function formatMonth(key: string): string {
   const [y, m] = key.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }).format(
-    new Date(Date.UTC(y, m - 1, 1)),
-  );
+  return ltr(new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 1))));
 }
 
 /** The last `n` month keys ending with the current month (oldest first). */

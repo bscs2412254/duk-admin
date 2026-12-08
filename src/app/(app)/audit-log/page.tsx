@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/auth/current-user";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/dates";
 import { titleCase } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
+import { enumLabel } from "@/lib/i18n";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/misc";
 import { Table, TBody, THead, Td, Th } from "@/components/ui/table";
 import { FilterBar, FilterSelect } from "@/components/filter-bar";
@@ -36,6 +38,7 @@ function summarise(details: Prisma.JsonValue): string {
 
 export default async function AuditLogPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireUser("admin");
+  const t = await getT();
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const where: Prisma.AuditLogWhereInput = {};
@@ -49,23 +52,23 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Audit log" description="Who changed what and when. Every create, update, delete, login and export is recorded." />
+      <PageHeader title={t("Audit log")} description={t("Who changed what and when. Every create, update, delete, login and export is recorded.")} />
       <Card>
         <FilterBar action="/audit-log" searchValue={sp.search} searchPlaceholder="Username or record ID" clearHref="/audit-log">
           <FilterSelect label="Action" name="action" value={sp.action} options={[{ value: "", label: "All actions" }, ...ACTIONS.map((a) => ({ value: a, label: titleCase(a) }))]} />
           <FilterSelect label="Record type" name="entity" value={sp.entity} options={[{ value: "", label: "All types" }, ...ENTITIES.map((e) => ({ value: e, label: e }))]} />
         </FilterBar>
         {rows.length === 0 ? (
-          <EmptyState icon={<ScrollText className="size-6" />} title="No log entries" />
+          <EmptyState icon={<ScrollText className="size-6" />} title={t("No log entries")} />
         ) : (
           <Table>
             <THead>
               <tr>
-                <Th>When</Th>
-                <Th>User</Th>
-                <Th>Action</Th>
-                <Th>Record</Th>
-                <Th>Details</Th>
+                <Th>{t("When")}</Th>
+                <Th>{t("User")}</Th>
+                <Th>{t("Action")}</Th>
+                <Th>{t("Record")}</Th>
+                <Th>{t("Details")}</Th>
               </tr>
             </THead>
             <TBody>
@@ -73,17 +76,19 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
                 <tr key={r.id}>
                   <Td className="text-sm whitespace-nowrap">{formatDateTime(r.timestamp)}</Td>
                   <Td>
-                    {r.username ?? <span className="text-slate-400">anonymous</span>}
+                    {r.username ?? <span className="text-slate-400">{t("anonymous")}</span>}
                     {r.ipAddress && <p className="text-xs text-slate-400">{r.ipAddress}</p>}
                   </Td>
                   <Td>
-                    <Badge tone={TONE[r.action]}>{titleCase(r.action)}</Badge>
+                    <Badge tone={TONE[r.action]}>{enumLabel(t, r.action)}</Badge>
                   </Td>
                   <Td className="text-sm">
-                    {r.entity}
+                    {t(r.entity)}
                     {r.entityId && <p className="font-mono text-xs text-slate-400">{r.entityId}</p>}
                   </Td>
-                  <Td className="max-w-md font-mono text-xs break-all text-slate-500">{summarise(r.details)}</Td>
+                  <Td className="max-w-md font-mono text-xs break-all text-slate-500">
+                    <span dir="ltr">{summarise(r.details)}</span>
+                  </Td>
                 </tr>
               ))}
             </TBody>

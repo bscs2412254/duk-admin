@@ -19,17 +19,19 @@ import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/field";
 import { BILL_CATEGORIES, BILL_STATUSES, PAID_BY } from "@/lib/constants";
-import { titleCase } from "@/lib/format";
+import { enumLabel } from "@/lib/i18n";
+import { useT } from "@/components/i18n-provider";
 import { BMI_DISCLAIMER } from "@/lib/bmi";
 
 function Actions({ pending, onCancel, label = "Save" }: { pending: boolean; onCancel: () => void; label?: string }) {
+  const t = useT();
   return (
     <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
       <Button variant="outline" onClick={onCancel} disabled={pending}>
-        Cancel
+        {t("Cancel")}
       </Button>
       <Button type="submit" loading={pending} icon={<Save className="size-4" />}>
-        {label}
+        {t(label)}
       </Button>
     </div>
   );
@@ -58,6 +60,7 @@ export interface RecordValues {
 
 export function RecordForm({ patientId, recordId, initial, doctors, today, onDone }: { patientId: string; recordId?: string; initial?: RecordValues; doctors: DoctorOption[]; today: string; onDone: () => void }) {
   const [doctorId, setDoctorId] = useState(initial?.doctorId ?? "");
+  const t = useT();
   const { onSubmit, pending, errors, formError } = useActionForm<unknown>(
     (input) => (recordId ? updateRecordAction(recordId, input) : createRecordAction(patientId, input)),
     { onSuccess: onDone },
@@ -66,14 +69,14 @@ export function RecordForm({ patientId, recordId, initial, doctors, today, onDon
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <FormError message={formError} />
-      {recordId && <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800">Saving creates a new version. The previous version is kept in the record history.</p>}
+      {recordId && <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800">{t("Saving creates a new version. The previous version is kept in the record history.")}</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Date" name="recordDate" error={errors.recordDate} required>
           <Input type="date" name="recordDate" defaultValue={v?.recordDate ?? today} max={today} required error={errors.recordDate} />
         </Field>
         <Field label="Doctor" name="doctorId" error={errors.doctorId}>
           <Select name="doctorId" value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
-            <option value="">Other (type the name)…</option>
+            <option value="">{t("Other (type the name)…")}</option>
             {doctors.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name} · {d.specialty}
@@ -186,6 +189,7 @@ export interface BmiValues {
 export function BmiForm({ patientId, bmiId, initial, today, onDone }: { patientId: string; bmiId?: string; initial?: BmiValues; today: string; onDone: () => void }) {
   const [h, setH] = useState(initial?.heightCm ?? "");
   const [w, setW] = useState(initial?.weightKg ?? "");
+  const t = useT();
   const { onSubmit, pending, errors, formError } = useActionForm<unknown>(
     (input) => (bmiId ? updateBmiAction(bmiId, input) : createBmiAction(patientId, input)),
     { onSuccess: onDone },
@@ -212,9 +216,11 @@ export function BmiForm({ patientId, bmiId, initial, today, onDone }: { patientI
       </div>
       <div className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">
         <p>
-          BMI = weight (kg) ÷ height (m)²{preview !== null && Number.isFinite(preview) && <strong className="ml-2 text-slate-900">= {preview}</strong>}
+          {t("BMI = weight (kg) ÷ height (m)²")}{preview !== null && Number.isFinite(preview) && <strong className="ms-2 text-slate-900">= {preview}</strong>}
         </p>
-        <p className="mt-1 text-xs">The category is worked out on saving: adult categories from 18 years, WHO BMI-for-age percentiles for children. {BMI_DISCLAIMER}</p>
+        <p className="mt-1 text-xs">
+          {t("The category is worked out on saving: adult categories from 18 years, WHO BMI-for-age percentiles for children.")} {t(BMI_DISCLAIMER)}
+        </p>
       </div>
       <Actions pending={pending} onCancel={onDone} />
     </form>
@@ -237,6 +243,7 @@ export function BillForm({ patientId, billId, initial, today, onDone }: { patien
   const toast = useToast();
   const router = useRouter();
   const [receipt, setReceipt] = useState<File | null>(null);
+  const t = useT();
   const { onSubmit, pending, errors, formError } = useActionForm<unknown>(
     (input) => (billId ? updateBillAction(billId, input) : createBillAction(patientId, input)),
     {
@@ -250,7 +257,7 @@ export function BillForm({ patientId, billId, initial, today, onDone }: { patien
           fd.set("title", "Receipt");
           fd.set("file", receipt);
           const res = await uploadAttachmentAction(fd);
-          if (!res.ok) toast.error(`Bill saved, but the receipt was not uploaded: ${res.error}`);
+          if (!res.ok) toast.error(t("Bill saved, but the receipt was not uploaded: {error}", { error: t(res.error) }));
           router.refresh();
         }
         onDone();
@@ -275,7 +282,7 @@ export function BillForm({ patientId, billId, initial, today, onDone }: { patien
           <Select name="category" defaultValue={v?.category ?? "DOCTOR_FEE"} error={errors.category}>
             {BILL_CATEGORIES.map((c) => (
               <option key={c} value={c}>
-                {titleCase(c)}
+                {enumLabel(t, c)}
               </option>
             ))}
           </Select>
@@ -284,7 +291,7 @@ export function BillForm({ patientId, billId, initial, today, onDone }: { patien
           <Select name="paidBy" defaultValue={v?.paidBy ?? "CENTRE"} error={errors.paidBy}>
             {PAID_BY.map((c) => (
               <option key={c} value={c}>
-                {titleCase(c)}
+                {enumLabel(t, c)}
               </option>
             ))}
           </Select>
@@ -293,13 +300,13 @@ export function BillForm({ patientId, billId, initial, today, onDone }: { patien
           <Select name="status" defaultValue={v?.status ?? "PAID"} error={errors.status}>
             {BILL_STATUSES.map((c) => (
               <option key={c} value={c}>
-                {titleCase(c)}
+                {enumLabel(t, c)}
               </option>
             ))}
           </Select>
         </Field>
         <Field label="Receipt photo / scan" name="receipt" hint="Optional. PDF, JPG, PNG or WebP, up to 2 MB.">
-          <Input type="file" name="receipt" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => setReceipt(e.target.files?.[0] ?? null)} className="file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-sm" />
+          <Input type="file" name="receipt" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => setReceipt(e.target.files?.[0] ?? null)} className="file:me-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-sm" />
         </Field>
         <Field label="Notes" name="notes" error={errors.notes} className="sm:col-span-2">
           <Textarea name="notes" rows={2} defaultValue={v?.notes} error={errors.notes} />
@@ -317,6 +324,7 @@ export function UploadForm({ patientId, kind = "DOCUMENT", medicalRecordId, bill
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const toast = useToast();
+  const t = useT();
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -350,25 +358,25 @@ export function UploadForm({ patientId, kind = "DOCUMENT", medicalRecordId, bill
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Type" name="kind">
           <Select name="kind" defaultValue={kind}>
-            <option value="DOCUMENT">Document</option>
-            <option value="RECORD">Medical report</option>
-            <option value="RECEIPT">Receipt</option>
-            <option value="PHOTO">Patient photo</option>
+            <option value="DOCUMENT">{t("Document")}</option>
+            <option value="RECORD">{t("Medical report")}</option>
+            <option value="RECEIPT">{t("Receipt")}</option>
+            <option value="PHOTO">{t("Patient photo")}</option>
           </Select>
         </Field>
         <Field label="Title" name="title">
           <Input name="title" maxLength={120} placeholder="e.g. Blood test report" />
         </Field>
         <Field label="File" name="file" required hint="PDF, JPG, PNG or WebP, up to 2 MB." className="sm:col-span-2">
-          <Input type="file" name="file" required accept="application/pdf,image/jpeg,image/png,image/webp" className="file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-sm" />
+          <Input type="file" name="file" required accept="application/pdf,image/jpeg,image/png,image/webp" className="file:me-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-sm" />
         </Field>
       </div>
       <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
         <Button variant="outline" onClick={onDone} disabled={pending}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button type="submit" loading={pending} icon={<Upload className="size-4" />}>
-          Upload
+          {t("Upload")}
         </Button>
       </div>
     </form>

@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/dates";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/misc";
 import { Table, TBody, THead, Td, Th } from "@/components/ui/table";
 import { FilterBar, FilterSelect } from "@/components/filter-bar";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Medicines" };
 
@@ -15,9 +16,13 @@ export default async function MedicinesPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const filter = sp.filter === "low" || sp.filter === "ending" ? sp.filter : "all";
   const items = await listActiveMedicines(user, { search: sp.search, filter });
+  const t = await getT();
   return (
     <>
-      <PageHeader title="Medicines" description="All active prescriptions across the Centre, with low-stock and refill alerts. Add or change medicines from each patient's profile." />
+      <PageHeader
+        title={t("Medicines")}
+        description={t("All active prescriptions across the Centre, with low-stock and refill alerts. Add or change medicines from each patient's profile.")}
+      />
       <Card>
         <FilterBar action="/medicines" searchValue={sp.search} searchPlaceholder="Medicine or patient name" clearHref="/medicines">
           <FilterSelect
@@ -32,17 +37,17 @@ export default async function MedicinesPage({ searchParams }: { searchParams: Pr
           />
         </FilterBar>
         {items.length === 0 ? (
-          <EmptyState icon={<Pill className="size-6" />} title="No medicines match" />
+          <EmptyState icon={<Pill className="size-6" />} title={t("No medicines match")} />
         ) : (
           <Table>
             <THead>
               <tr>
-                <Th>Patient</Th>
-                <Th>Medicine</Th>
-                <Th>Dose & frequency</Th>
-                <Th>Until</Th>
-                <Th>Stock</Th>
-                <Th>Alerts</Th>
+                <Th>{t("Patient")}</Th>
+                <Th>{t("Medicine")}</Th>
+                <Th>{t("Dose & frequency")}</Th>
+                <Th>{t("Until")}</Th>
+                <Th>{t("Stock")}</Th>
+                <Th>{t("Alerts")}</Th>
               </tr>
             </THead>
             <TBody>
@@ -59,16 +64,16 @@ export default async function MedicinesPage({ searchParams }: { searchParams: Pr
                     {m.dose}
                     <p className="text-xs text-slate-500">{m.frequency}</p>
                   </Td>
-                  <Td className="whitespace-nowrap">{m.endDate ? formatDate(m.endDate) : "Ongoing"}</Td>
+                  <Td className="whitespace-nowrap">{m.endDate ? formatDate(m.endDate) : t("Ongoing")}</Td>
                   <Td>{m.quantityInStock ?? "—"}</Td>
                   <Td>
                     <div className="flex flex-wrap gap-1">
                       {m.lowStock && (
                         <Badge tone="red">
-                          <AlertTriangle className="size-3" /> Low stock
+                          <AlertTriangle className="size-3" /> {t("Low stock")}
                         </Badge>
                       )}
-                      {m.endingSoon && <Badge tone="amber">Ends soon</Badge>}
+                      {m.endingSoon && <Badge tone="amber">{t("Ends soon")}</Badge>}
                     </div>
                   </Td>
                 </tr>

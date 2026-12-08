@@ -7,21 +7,23 @@ import { MedicineDialogButton } from "@/components/dialog-buttons";
 import { ConfirmAction } from "@/components/confirm-action";
 import { deleteMedicineAction } from "@/actions/clinical";
 import type { TabProps } from "./context";
+import { getT } from "@/lib/i18n/server";
+import type { TFunction } from "@/lib/i18n";
 
 type Med = Awaited<ReturnType<typeof listPatientMedicines>>["active"][number];
 
-function MedTable({ items, patientId, today, canWrite, canDelete, active }: { items: Med[]; patientId: string; today: string; canWrite: boolean; canDelete: boolean; active: boolean }) {
+function MedTable({ items, patientId, today, canWrite, canDelete, active, t }: { items: Med[]; patientId: string; today: string; canWrite: boolean; canDelete: boolean; active: boolean; t: TFunction }) {
   const soon = addDays(todayDateOnly(), 7).getTime();
   return (
     <Table>
       <THead>
         <tr>
-          <Th>Medicine</Th>
-          <Th>Dose & frequency</Th>
-          <Th>Period</Th>
-          <Th>Prescribed by</Th>
-          <Th>Stock</Th>
-          <Th className="text-right">Actions</Th>
+          <Th>{t("Medicine")}</Th>
+          <Th>{t("Dose & frequency")}</Th>
+          <Th>{t("Period")}</Th>
+          <Th>{t("Prescribed by")}</Th>
+          <Th>{t("Stock")}</Th>
+          <Th className="text-end">{t("Actions")}</Th>
         </tr>
       </THead>
       <TBody>
@@ -39,10 +41,10 @@ function MedTable({ items, patientId, today, canWrite, canDelete, active }: { it
                 <p className="text-xs text-slate-500">{m.frequency}</p>
               </Td>
               <Td className="whitespace-nowrap">
-                {formatDate(m.startDate)} – {m.endDate ? formatDate(m.endDate) : "ongoing"}
+                {formatDate(m.startDate)} – {m.endDate ? formatDate(m.endDate) : t("ongoing")}
                 {ending && (
                   <p>
-                    <Badge tone="amber">Ends soon: refill?</Badge>
+                    <Badge tone="amber">{t("Ends soon: refill?")}</Badge>
                   </p>
                 )}
               </Td>
@@ -52,7 +54,7 @@ function MedTable({ items, patientId, today, canWrite, canDelete, active }: { it
                 {low && (
                   <p>
                     <Badge tone="red">
-                      <AlertTriangle className="size-3" /> Low stock
+                      <AlertTriangle className="size-3" /> {t("Low stock")}
                     </Badge>
                   </p>
                 )}
@@ -77,7 +79,7 @@ function MedTable({ items, patientId, today, canWrite, canDelete, active }: { it
                       }}
                     />
                   )}
-                  {canDelete && <ConfirmAction action={deleteMedicineAction.bind(null, m.id)} title="Delete medicine?" description={`Remove ${m.name} from this patient's medicines? To keep history, set an end date instead.`} iconOnly />}
+                  {canDelete && <ConfirmAction action={deleteMedicineAction.bind(null, m.id)} title="Delete medicine?" description={t("Remove {name} from this patient's medicines? To keep history, set an end date instead.", { name: m.name })} iconOnly />}
                 </div>
               </Td>
             </tr>
@@ -90,19 +92,20 @@ function MedTable({ items, patientId, today, canWrite, canDelete, active }: { it
 
 export async function MedicinesTab({ user, patient, today, canWrite, canDelete }: TabProps) {
   const { active, past } = await listPatientMedicines(user, patient.id);
+  const t = await getT();
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader title="Active medicines" description="No end date, or ending today or later." actions={canWrite && <MedicineDialogButton patientId={patient.id} today={today} />} />
+        <CardHeader title={t("Active medicines")} description={t("No end date, or ending today or later.")} actions={canWrite && <MedicineDialogButton patientId={patient.id} today={today} />} />
         {active.length ? (
-          <MedTable items={active} patientId={patient.id} today={today} canWrite={canWrite} canDelete={canDelete} active />
+          <MedTable items={active} patientId={patient.id} today={today} canWrite={canWrite} canDelete={canDelete} active t={t} />
         ) : (
-          <EmptyState icon={<Pill className="size-6" />} title="No active medicines" />
+          <EmptyState icon={<Pill className="size-6" />} title={t("No active medicines")} />
         )}
       </Card>
       <Card>
-        <CardHeader title="Past medicines" />
-        {past.length ? <MedTable items={past} patientId={patient.id} today={today} canWrite={canWrite} canDelete={canDelete} active={false} /> : <EmptyState title="No past medicines" />}
+        <CardHeader title={t("Past medicines")} />
+        {past.length ? <MedTable items={past} patientId={patient.id} today={today} canWrite={canWrite} canDelete={canDelete} active={false} t={t} /> : <EmptyState title={t("No past medicines")} />}
       </Card>
     </div>
   );

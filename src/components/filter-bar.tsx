@@ -3,6 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
 import Link from "next/link";
+import { useT } from "@/components/i18n-provider";
 
 /**
  * A GET form for list filters: the URL holds the filter state (shareable, back-button friendly).
@@ -17,6 +18,7 @@ export function FilterBar({ action, children, searchName = "search", searchValue
   clearHref?: string;
 }) {
   const ref = useRef<HTMLFormElement>(null);
+  const t = useT();
   return (
     <form
       ref={ref}
@@ -31,25 +33,25 @@ export function FilterBar({ action, children, searchName = "search", searchValue
       {searchPlaceholder !== undefined && (
         <div className="relative min-w-[16rem] flex-1">
           <label htmlFor="filter-search" className="sr-only">
-            Search
+            {t("Search")}
           </label>
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-slate-400" />
           <input
             id="filter-search"
             name={searchName}
             defaultValue={searchValue}
-            placeholder={searchPlaceholder}
-            className="block h-10 w-full rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-[0.95rem] shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none"
+            placeholder={searchPlaceholder ? t(searchPlaceholder) : undefined}
+            className="block h-10 w-full rounded-lg border border-slate-300 bg-white pe-3 ps-9 text-[0.95rem] shadow-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none"
           />
         </div>
       )}
       {children}
       <button type="submit" className="h-10 rounded-lg bg-slate-800 px-4 text-sm font-medium text-white hover:bg-slate-900">
-        Apply
+        {t("Apply")}
       </button>
       {clearHref && (
         <Link href={clearHref} className="flex h-10 items-center gap-1 px-2 text-sm text-slate-500 hover:text-slate-800">
-          <X className="size-4" /> Clear
+          <X className="size-4" /> {t("Clear")}
         </Link>
       )}
     </form>
@@ -57,10 +59,11 @@ export function FilterBar({ action, children, searchName = "search", searchValue
 }
 
 export function FilterSelect({ label, name, value, options }: { label: string; name: string; value?: string; options: { value: string; label: string }[] }) {
+  const t = useT();
   return (
     <div>
       <label htmlFor={`f-${name}`} className="mb-1 block text-xs font-medium text-slate-500">
-        {label}
+        {t(label)}
       </label>
       <select
         id={`f-${name}`}
@@ -70,7 +73,7 @@ export function FilterSelect({ label, name, value, options }: { label: string; n
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
-            {o.label}
+            {t(o.label)}
           </option>
         ))}
       </select>

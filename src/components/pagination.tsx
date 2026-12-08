@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
 
 interface PaginationProps {
   total: number;
@@ -10,7 +11,8 @@ interface PaginationProps {
   params: Record<string, string | undefined>;
 }
 
-export function Pagination({ total, page, pageSize, basePath, params }: PaginationProps) {
+export async function Pagination({ total, page, pageSize, basePath, params }: PaginationProps) {
+  const t = await getT();
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const href = (p: number) => {
     const sp = new URLSearchParams();
@@ -26,18 +28,15 @@ export function Pagination({ total, page, pageSize, basePath, params }: Paginati
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-sm text-slate-500">
       <p>
-        Showing <span className="font-medium text-slate-700">{from}</span>–<span className="font-medium text-slate-700">{to}</span> of{" "}
-        <span className="font-medium text-slate-700">{total}</span>
+        {t("Showing {from}–{to} of {total}", { from, to, total })}
       </p>
       <div className="flex items-center gap-2">
         <Link href={href(page - 1)} className={cn(linkCls, page <= 1 && disabledCls)} aria-disabled={page <= 1}>
-          <ChevronLeft className="size-4" /> Previous
+          <ChevronLeft className="size-4 rtl:rotate-180" /> {t("Previous")}
         </Link>
-        <span>
-          Page {page} of {pages}
-        </span>
+        <span>{t("Page {page} of {pages}", { page, pages })}</span>
         <Link href={href(page + 1)} className={cn(linkCls, page >= pages && disabledCls)} aria-disabled={page >= pages}>
-          Next <ChevronRight className="size-4" />
+          {t("Next")} <ChevronRight className="size-4 rtl:rotate-180" />
         </Link>
       </div>
     </div>
